@@ -22,8 +22,8 @@ flake の input に追加します。
 
 ```nix
 {
-  inputs.dsh-plugins.url = "github:boxfish-jp/dsh-profile-nix";
-  inputs.dsh-plugins.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.dsh-profile-nix.url = "github:boxfish-jp/dsh-profile-nix";
+  inputs.dsh-profile-nix.inputs.nixpkgs.follows = "nixpkgs";
 }
 ```
 
@@ -35,7 +35,7 @@ let
 in
 {
   environment.systemPackages = [
-    (inputs.dsh-plugins.lib.mkDsh {
+    (inputs.dsh-profile-nix.lib.mkDsh {
       inherit pkgs dsh;
       webPort = 3000;
       skills = [ ./skills ];
@@ -95,7 +95,7 @@ profiles = {
 [nix-node-build](https://github.com/boxfish-jp/nix-node-build) がおすすめです。
 
 ```nix
-(inputs.dsh-plugins.lib.mkDsh {
+(inputs.dsh-profile-nix.lib.mkDsh {
   inherit pkgs dsh;
   plugins = [
     inputs.nix-node-build.lib.mkNodeApp {
@@ -115,7 +115,7 @@ profiles = {
 各プロファイルにインストールされます。
 
 ```nix
-(inputs.dsh-plugins.lib.mkDsh {
+(inputs.dsh-profile-nix.lib.mkDsh {
   inherit pkgs dsh;
   skills = [ ./skills ];
 })
