@@ -1,0 +1,10 @@
+- insert:
+    - id: fixture-bundle-row
+      name: '@dsh-nix-fixture/bundle/plugin'
+      config:
+        greeting: hello
+    - id: fixture-js-row
+      name: '@dsh-nix-fixture/bundle/plugin'
+      config:
+        answer: !!js "40 + 2"
+    - { id: fixture-flow-row, name: '@dsh-nix-fixture/bundle/plugin', config: { greeting: flow } }

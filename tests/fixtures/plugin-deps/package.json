@@ -1,0 +1,12 @@
+{
+  "name": "@dsh-nix-fixture/deps",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "@dsh-nix-fixture/inner": "^1.0.0"
+  }
+}
