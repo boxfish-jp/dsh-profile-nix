@@ -57,6 +57,7 @@
     in
     {
       lib.mkDsh = mkDsh;
+      lib.mkDshIntegrationCheck = args: import ./tests/integration.nix (args // { inherit mkDsh; });
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
 

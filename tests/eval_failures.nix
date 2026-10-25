@@ -9,6 +9,11 @@ let
     printf '{"name":"dummy","version":"0.0.0"}\n' > "$out/package.json"
   '';
 
+  dummySkill = pkgs.runCommand "dummy-skill" { } ''
+    mkdir -p "$out/dummy"
+    printf '%s\n' '---' 'name: dummy' 'description: Dummy skill.' '---' > "$out/dummy/SKILL.md"
+  '';
+
   mkLauncher =
     extra:
     mkDsh (
@@ -33,79 +38,138 @@ let
   };
 
   cases = [
-    (expectSuccess "valid configuration evaluates" (mkLauncher {
+    (expectSuccess "a valid configuration evaluates" (mkLauncher {
       plugins = [ dummyPackage ];
     }))
-    (expectFailure "plugin is not a derivation" (mkLauncher {
+    (expectSuccess "a profile name with a dot evaluates" (mkLauncher {
+      profiles = {
+        "web.1" = { };
+      };
+    }))
+    (expectSuccess "a profile name with an at sign evaluates" (mkLauncher {
+      profiles = {
+        "@scope" = { };
+      };
+    }))
+    (expectSuccess "a profile name with an underscore and a hyphen evaluates" (mkLauncher {
+      profiles = {
+        "a_b-c" = { };
+      };
+    }))
+    (expectSuccess "an empty profiles attribute set evaluates" (mkLauncher {
+      profiles = { };
+    }))
+    (expectSuccess "webPort 0 evaluates" (mkLauncher {
+      webPort = 0;
+    }))
+    (expectSuccess "webPort 65535 evaluates" (mkLauncher {
+      webPort = 65535;
+    }))
+    (expectSuccess "a path skill source evaluates" (mkLauncher {
+      skills = [ ./fixtures/skills-one ];
+    }))
+    (expectSuccess "a string skill source evaluates" (mkLauncher {
+      skills = [ (toString ./fixtures/skills-one) ];
+    }))
+    (expectSuccess "a derivation skill source evaluates" (mkLauncher {
+      skills = [ dummySkill ];
+    }))
+    (expectFailure "a plugin that is not a derivation fails evaluation" (mkLauncher {
       plugins = [ 1 ];
     }))
-    (expectFailure "plugins is not a list" (mkLauncher {
+    (expectFailure "plugins that are not a list fail evaluation" (mkLauncher {
       plugins = "x";
     }))
-    (expectFailure "profiles is not an attribute set" (mkLauncher {
+    (expectFailure "profiles that are not an attribute set fail evaluation" (mkLauncher {
       profiles = [ ];
     }))
-    (expectFailure "profile entry is not an attribute set" (mkLauncher {
+    (expectFailure "a profile entry that is not an attribute set fails evaluation" (mkLauncher {
       profiles = {
         web = "x";
       };
     }))
-    (expectFailure "profile name contains a slash" (mkLauncher {
+    (expectFailure "a profile name with a slash fails evaluation" (mkLauncher {
       profiles = {
         "web/x" = { };
       };
     }))
-    (expectFailure "profile name contains a space" (mkLauncher {
+    (expectFailure "a profile name with a space fails evaluation" (mkLauncher {
       profiles = {
         "web x" = { };
       };
     }))
-    (expectFailure "profile from is not a string" (mkLauncher {
+    (expectFailure "a profile name of dot fails evaluation" (mkLauncher {
+      profiles = {
+        "." = { };
+      };
+    }))
+    (expectFailure "a profile name of dot dot fails evaluation" (mkLauncher {
+      profiles = {
+        ".." = { };
+      };
+    }))
+    (expectFailure "a profile name of node_modules fails evaluation" (mkLauncher {
+      profiles = {
+        node_modules = { };
+      };
+    }))
+    (expectFailure "an empty profile name fails evaluation" (mkLauncher {
+      profiles = {
+        "" = { };
+      };
+    }))
+    (expectFailure "a profile from that is not a string fails evaluation" (mkLauncher {
       profiles = {
         web = {
           from = 1;
         };
       };
     }))
-    (expectFailure "profile bundles is not a list" (mkLauncher {
+    (expectFailure "profile bundles that are not a list fail evaluation" (mkLauncher {
       profiles = {
         web = {
           bundles = "x";
         };
       };
     }))
-    (expectFailure "profile bundles contains a non-string" (mkLauncher {
+    (expectFailure "profile bundles that contain a non-string fail evaluation" (mkLauncher {
       profiles = {
         web = {
           bundles = [ 1 ];
         };
       };
     }))
-    (expectFailure "profile plugins is not a list" (mkLauncher {
+    (expectFailure "profile plugins that are not a list fail evaluation" (mkLauncher {
       profiles = {
         web = {
           plugins = 1;
         };
       };
     }))
-    (expectFailure "profile plugin is not a derivation" (mkLauncher {
+    (expectFailure "a profile plugin that is not a derivation fails evaluation" (mkLauncher {
       profiles = {
         web = {
           plugins = [ 1 ];
         };
       };
     }))
-    (expectFailure "webPort is negative" (mkLauncher {
+    (expectFailure "webPort -1 fails evaluation" (mkLauncher {
       webPort = -1;
     }))
-    (expectFailure "webPort is above the port range" (mkLauncher {
+    (expectFailure "webPort 65536 fails evaluation" (mkLauncher {
       webPort = 65536;
     }))
-    (expectFailure "webPort is not an integer" (mkLauncher {
+    (expectFailure "a non-integer webPort fails evaluation" (mkLauncher {
       webPort = "8080";
     }))
-    (expectFailure "skills is not a list" (mkLauncher {
+    (expectFailure "skills that are not a list fail evaluation" (mkLauncher {
       skills = "x";
+    }))
+    (expectFailure "a skill source of 1 fails evaluation" (mkLauncher {
+      skills = [ 1 ];
+    }))
+    (expectFailure "a null skill source fails evaluation" (mkLauncher {
+      skills = [ null ];
     }))
   ];
 
