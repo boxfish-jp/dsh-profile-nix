@@ -61,6 +61,16 @@ assert_symlink() {
   fi
 }
 
+assert_resolves() {
+  local label=$1
+  local path=$2
+
+  if [[ ! -e $path ]]; then
+    printf '%s: expected [%s] to resolve\n' "$label" "$path" >&2
+    exit 1
+  fi
+}
+
 assert_same() {
   local label=$1
   local expected=$2
@@ -99,6 +109,9 @@ assert_jq "web lists the skills bundle" '.dsh.profile.bundles | index("@dsh-nix/
 assert_symlink "web installs the standalone plugin" "$profile/node_modules/@dsh-nix-fixture/standalone"
 assert_symlink "web installs the bundle plugin" "$profile/node_modules/@dsh-nix-fixture/bundle"
 assert_symlink "web installs its own plugin" "$profile/node_modules/@dsh-nix-fixture/deps"
+assert_resolves "web resolves the standalone plugin link" "$profile/node_modules/@dsh-nix-fixture/standalone"
+assert_resolves "web resolves the bundle plugin link" "$profile/node_modules/@dsh-nix-fixture/bundle"
+assert_resolves "web resolves its own plugin link" "$profile/node_modules/@dsh-nix-fixture/deps"
 assert_file "web keeps the transitive dependency inside the plugin tree" "$profile/node_modules/@dsh-nix-fixture/deps/node_modules/@dsh-nix-fixture/inner/package.json"
 assert_same "the bundle plugin keeps its cordis.patch.yml" "$bundle_patch" "$profile/node_modules/@dsh-nix-fixture/bundle/cordis.patch.yml"
 assert_file "a managed profile has a cordis.patch.yml" "$profile/cordis.patch.yml"
@@ -120,6 +133,7 @@ assert_jq "a profile without skills does not list the skills bundle" '.dsh.profi
 assert_absent "a profile without skills does not install the skills bundle" "$no_skills_profile/node_modules/@dsh-nix/skills"
 
 skills_bundle="$profile/node_modules/@dsh-nix/skills"
+assert_resolves "web resolves the skills bundle link" "$skills_bundle"
 skills_patch="$skills_bundle/cordis.patch.yml"
 assert_file "the skills bundle has a cordis.patch.yml" "$skills_patch"
 assert_jq "the skills bundle is named @dsh-nix/skills" '.name == "@dsh-nix/skills"' "$skills_bundle/package.json"
