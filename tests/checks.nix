@@ -57,6 +57,7 @@ let
   branchLauncher = mkDsh (
     baseArgs
     // {
+      webPort = 8080;
       profiles = {
         web = { };
         headless = { };
@@ -65,6 +66,34 @@ let
         };
         extra = {
           from = "headless";
+        };
+      };
+    }
+  );
+
+  profilePortLauncher = mkDsh (
+    baseArgs
+    // {
+      webPort = 8080;
+      profiles = {
+        inherited = {
+          from = "web";
+        };
+        overridden = {
+          from = "web";
+          port = 9000;
+        };
+        unported = {
+          from = "web";
+          port = null;
+        };
+        zero = {
+          from = "web";
+          port = 0;
+        };
+        max = {
+          from = "web";
+          port = 65535;
         };
       };
     }
@@ -138,6 +167,90 @@ let
     }
   );
 
+  mcpLauncher = mkDsh (
+    baseArgs
+    // {
+      mcpServers = {
+        exa = {
+          url = "https://mcp.exa.ai/mcp";
+          headers."x-api-key" = "\${credential:EXA_API_KEY}";
+        };
+        local = {
+          command = "npx";
+          args = [
+            "-y"
+            null
+            "server"
+          ];
+          env.TOKEN = "plain";
+          env.DROP = null;
+          cwd = "/tmp";
+          enabled = false;
+        };
+        remove-me = {
+          url = "http://127.0.0.1:1/mcp";
+        };
+        custom-id = {
+          id = "my-id";
+          url = "http://127.0.0.1:2/mcp";
+          toolCallTimeoutMs = 1000;
+          startupTimeoutMs = 2000;
+          closeTimeoutMs = 3000;
+          maxInstructionBytes = 4000;
+          failOnStartupError = true;
+          reconnect = {
+            enabled = false;
+            maxAttempts = 3;
+          };
+        };
+      };
+      profiles = {
+        web = { };
+        override = {
+          from = "headless";
+          mcpServers = {
+            exa = {
+              command = "exa-server";
+              args = [ ];
+              env = { };
+              cwd = null;
+            };
+            remove-me = null;
+            extra = {
+              url = "http://127.0.0.1:3/mcp";
+              headers."x-key" = "\${credential:EXTRA_KEY}";
+              expandTemplates = false;
+            };
+          };
+        };
+        empty = {
+          from = "headless";
+          mcpServers = {
+            exa = null;
+            local = null;
+            remove-me = null;
+            custom-id = null;
+          };
+        };
+      };
+    }
+  );
+
+  agentsSourceA = pkgs.writeText "AGENTS-a.md" "# AGENTS A\n";
+  agentsSourceB = pkgs.writeText "AGENTS-b.md" "# AGENTS B\n";
+  agentsLauncher = mkDsh (
+    baseArgs
+    // {
+      agentsMd = agentsSourceA;
+    }
+  );
+  agentsLauncherB = mkDsh (
+    baseArgs
+    // {
+      agentsMd = agentsSourceB;
+    }
+  );
+
   skillsDiscovery = import ../lib/skills.nix {
     inherit pkgs;
     skills = [ ];
@@ -156,7 +269,36 @@ in
       ${upgradeLauncherA.passthru.profiles.web.profile}/profile \
       ${upgradeLauncherB.passthru.profiles.web.profile}/profile \
       ${bundledLauncher}/bin/dsh \
-      ${emptyProfilesLauncher}/bin/dsh
+      ${emptyProfilesLauncher}/bin/dsh \
+      ${profilePortLauncher}/bin/dsh
+    touch "$out"
+  '';
+
+  mcp =
+    pkgs.runCommand "dsh-mcp-check"
+      {
+        nativeBuildInputs = [ pkgs.jq ];
+      }
+      ''
+        ${pkgs.bash}/bin/bash ${./mcp.sh} \
+          ${mcpLauncher.passthru.profiles.web.profile}/profile \
+          ${mcpLauncher.passthru.profiles.override.profile}/profile \
+          ${mcpLauncher.passthru.profiles.empty.profile}/profile
+        touch "$out"
+      '';
+
+  web_url = pkgs.runCommand "dsh-web-url-check" { } ''
+    ${pkgs.bash}/bin/bash ${./web_url.sh} ${launcher}/bin/dsh-web-url
+    touch "$out"
+  '';
+
+  agents = pkgs.runCommand "dsh-agents-check" { } ''
+    ${pkgs.bash}/bin/bash ${./agents.sh} \
+      ${agentsLauncher}/bin/dsh \
+      ${agentsLauncherB}/bin/dsh \
+      ${launcher}/bin/dsh \
+      ${agentsSourceA} \
+      ${agentsSourceB}
     touch "$out"
   '';
 

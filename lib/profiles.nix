@@ -5,11 +5,15 @@
   plugins,
   profiles,
   skillsBundle,
+  webPort,
+  mcpServers,
 }:
 assert builtins.isList plugins;
 assert builtins.isAttrs profiles;
 let
   inherit (pkgs) lib;
+
+  mcp = import ./mcp.nix { inherit pkgs; };
 
   isDerivation = value: builtins.isAttrs value && (value.type or null) == "derivation";
 
@@ -32,6 +36,18 @@ let
     else
       name;
 
+  validatePort =
+    label: value:
+    if value == null then
+      null
+    else if builtins.isInt value && value >= 0 && value <= 65535 then
+      value
+    else
+      throw "dsh profiles: ${label} must be null or an integer between 0 and 65535";
+
+  defaultPort = validatePort "webPort" webPort;
+  globalMcpServers = mcp.merge mcpServers { };
+
   normalize =
     name: spec:
     if !builtins.isAttrs spec then
@@ -49,13 +65,31 @@ let
       else if !builtins.isList extraPlugins then
         throw "dsh profiles: profiles.${name}.plugins must be a list"
       else
+        let
+          isWeb = from == "web";
+          port =
+            if !isWeb then
+              if spec ? port then
+                throw "dsh profiles: profiles.${name}.port is only valid for a web profile"
+              else
+                null
+            else if spec ? port then
+              validatePort "profiles.${name}.port" spec.port
+            else
+              defaultPort;
+          mergedMcpServers = mcp.merge globalMcpServers (spec.mcpServers or { });
+          mcpBundle = mcp.mkBundle mergedMcpServers;
+        in
         {
           inherit
             name
             from
             bundles
+            port
             ;
-          plugins = map validatePlugin (plugins ++ extraPlugins);
+          plugins = map validatePlugin (
+            plugins ++ extraPlugins ++ lib.optional (mcpBundle != null) mcpBundle
+          );
         };
 
   built = lib.mapAttrs (name: spec: normalize (validateName name) spec) profiles;
@@ -77,7 +111,12 @@ let
         ;
     };
 in
-lib.mapAttrs (_: item: {
-  profile = mkProfile item;
-  web = item.from == "web";
-}) built
+builtins.seq defaultPort (
+  builtins.seq globalMcpServers (
+    lib.mapAttrs (_: item: {
+      profile = mkProfile item;
+      web = item.from == "web";
+      inherit (item) port;
+    }) built
+  )
+)

@@ -13,6 +13,7 @@ upgrade_store_a=$8
 upgrade_store_b=$9
 bundled_launcher=${10}
 empty_profiles_launcher=${11}
+profile_port_launcher=${12}
 
 root="${TMPDIR:-/tmp}/dsh-launcher-check"
 rm -rf "$root"
@@ -114,22 +115,33 @@ assert_contains_line() {
   fi
 }
 
-assert_args "a managed web profile receives the default web port" $'web\n--port\n8080' "$launcher" web
+assert_args "a managed web profile receives no port by default" $'web' "$launcher" web
 assert_args "an explicit --port disables the default web port" $'web\n--port\n9000' "$launcher" web --port 9000
 assert_args "an explicit --port= disables the default web port" $'web\n--port=9000' "$launcher" web --port=9000
-assert_args "a managed web profile forwards other flags and appends the default port" $'web\n--host\n127.0.0.1\n--port\n8080' "$launcher" web --host 127.0.0.1
-assert_args "a managed web profile forwards --patch and appends the default port" $'web\n--patch\nuser.yml\n--port\n8080' "$launcher" web --patch user.yml
-assert_args "webPort 3000 replaces the default port" $'web\n--port\n3000' "$custom_port_launcher" web
+assert_args "a managed web profile forwards other flags without a port" $'web\n--host\n127.0.0.1' "$launcher" web --host 127.0.0.1
+assert_args "a managed web profile forwards --patch without a port" $'web\n--patch\nuser.yml' "$launcher" web --patch user.yml
+assert_args "webPort 3000 is forwarded as --port 3000" $'web\n--port\n3000' "$custom_port_launcher" web
 assert_args "webPort 0 is forwarded as --port 0" $'web\n--port\n0' "$zero_port_launcher" web
 assert_args "webPort 65535 is forwarded as --port 65535" $'web\n--port\n65535' "$max_port_launcher" web
-assert_args "--profile web receives the default web port" $'--profile\nweb\n--port\n8080' "$launcher" --profile web
-assert_args "--profile=web receives the default web port" $'--profile=web\n--port\n8080' "$launcher" --profile=web
+assert_args "--profile web receives no port by default" $'--profile\nweb' "$launcher" --profile web
+assert_args "--profile=web receives no port by default" $'--profile=web' "$launcher" --profile=web
+
+assert_args "a web profile inherits webPort" $'inherited\n--port\n8080' "$profile_port_launcher" inherited
+assert_args "a profile port overrides webPort" $'overridden\n--port\n9000' "$profile_port_launcher" overridden
+assert_args "a profile port of null omits --port" $'unported' "$profile_port_launcher" unported
+assert_args "a profile port of 0 is forwarded" $'zero\n--port\n0' "$profile_port_launcher" zero
+assert_args "a profile port of 65535 is forwarded" $'max\n--port\n65535' "$profile_port_launcher" max
+assert_args "an explicit --port overrides a profile port" $'overridden\n--port\n1234' "$profile_port_launcher" overridden --port 1234
+assert_args "a profile port is omitted for --dump-config" $'overridden\n--dump-config' "$profile_port_launcher" overridden --dump-config
 
 assert_args "a managed headless profile does not receive --port" $'headless' "$branch_launcher" headless
 assert_args "a profile with from web receives --port" $'custom\n--port\n8080' "$branch_launcher" custom
 assert_args "a profile with from headless does not receive --port" $'extra' "$branch_launcher" extra
 assert_args "--profile custom applies --port to a from web profile" $'--profile\ncustom\n--port\n8080' "$branch_launcher" --profile custom
 assert_args "--profile=extra applies no port to a from headless profile" $'--profile=extra' "$branch_launcher" --profile=extra
+assert_args "a -- separator keeps a later --port positional" $'web\n--port\n8080\n--\n--port\n1234' "$branch_launcher" web -- --port 1234
+assert_args "a --dump after -- does not suppress the port" $'web\n--port\n8080\n--\n--dump-config' "$branch_launcher" web -- --dump-config
+assert_args "an explicit --port before -- suppresses the default" $'web\n--port\n9000\n--\nx' "$branch_launcher" web --port 9000 -- x
 assert_args "a managed custom profile omits the default port for --dump-config" $'custom\n--dump-config' "$branch_launcher" custom --dump-config
 assert_args "an empty profiles attribute set passes every profile through" $'web' "$empty_profiles_launcher" web
 
@@ -162,7 +174,7 @@ assert_same "a managed web profile keeps a user cordis.patch.yml" "$user_patch" 
 default_home="$root/home-without-dsh-home"
 mkdir -p "$default_home"
 env -u DSH_HOME HOME="$default_home" "$launcher" web > "$root/default-home.out"
-printf '%s\n' 'web' '--port' '8080' > "$root/default-home.expected"
+printf '%s\n' 'web' > "$root/default-home.expected"
 assert_same "an unset DSH_HOME runs from HOME/.dsh" "$root/default-home.expected" "$root/default-home.out"
 assert_file "an unset DSH_HOME materializes package.json under HOME/.dsh" "$default_home/.dsh/profiles/web/package.json"
 assert_symlink "an unset DSH_HOME materializes node_modules under HOME/.dsh" "$default_home/.dsh/profiles/web/node_modules"
