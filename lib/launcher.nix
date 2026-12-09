@@ -25,7 +25,10 @@ let
     ) profiles
   );
 in
-pkgs.writeShellScriptBin "dsh" ''
+pkgs.writeShellApplication {
+    name = "dsh";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
   real_dsh=${lib.escapeShellArg realDsh}
   agents_md=${lib.escapeShellArg (if agentsMdFile == null then "" else toString agentsMdFile)}
 
@@ -44,7 +47,7 @@ pkgs.writeShellScriptBin "dsh" ''
   }
 
   install_agents() {
-    local home="''${DSH_HOME:-$HOME/.dsh}"
+    local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
     local target="$home/AGENTS.md"
     local stamp="$home/.dsh-nix-agents-stamp"
     local managed
@@ -110,7 +113,7 @@ pkgs.writeShellScriptBin "dsh" ''
   materialize() {
     local name=$1
     local store=$2
-    local home="''${DSH_HOME:-$HOME/.dsh}"
+    local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
     local target="$home/profiles/$name"
     local stamp="$target/.dsh-nix-stamp"
     local saved_patch=""
@@ -135,7 +138,7 @@ pkgs.writeShellScriptBin "dsh" ''
     fi
 
     mkdir -p "$target" || return 1
-    rm -f "$target/package.json" "$target/pnpm-workspace.yaml" "$target/cordis.yml"
+    rm -f "$target/package.json" "$target/pnpm-workspace.yaml" "$target/cordis.yml" || return 1
     cp "$store/package.json" "$target/package.json" || return 1
     if [ -f "$store/pnpm-workspace.yaml" ]; then
       cp "$store/pnpm-workspace.yaml" "$target/pnpm-workspace.yaml" || return 1
@@ -228,3 +231,5 @@ pkgs.writeShellScriptBin "dsh" ''
     bare) exec "$real_dsh" "$profile" "$@" ;;
   esac
 ''
+;
+}
