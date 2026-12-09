@@ -222,11 +222,11 @@ let
     else if duplicateIds != [ ] then
       throw "dsh mcpServers: duplicate id ${builtins.toJSON (builtins.head duplicateIds)}"
     else
-      pkgs.runCommand "dsh-nix-mcp" { } ''
+      pkgs.runCommand "mkdsh-nix-mcp" { } ''
         mkdir -p "$out"
         cat > "$out/package.json" <<'EOF'
         {
-          "name": "@dsh-nix/mcp",
+          "name": "@mkdsh-nix/mcp",
           "version": "0.0.0",
           "private": true,
           "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }

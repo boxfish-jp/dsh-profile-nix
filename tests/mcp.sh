@@ -26,14 +26,14 @@ assert_absent() {
   fi
 }
 
-web_mcp="$web_profile/node_modules/@dsh-nix/mcp"
+web_mcp="$web_profile/node_modules/@mkdsh-nix/mcp"
 web_patch="$web_mcp/cordis.patch.yml"
 web_manifest="$web_profile/package.json"
-override_mcp="$override_profile/node_modules/@dsh-nix/mcp"
+override_mcp="$override_profile/node_modules/@mkdsh-nix/mcp"
 override_patch="$override_mcp/cordis.patch.yml"
 empty_manifest="$empty_profile/package.json"
 
-assert_jq "the mcp bundle is named @dsh-nix/mcp" '.name == "@dsh-nix/mcp"' "$web_mcp/package.json"
+assert_jq "the mcp bundle is named @mkdsh-nix/mcp" '.name == "@mkdsh-nix/mcp"' "$web_mcp/package.json"
 assert_jq "the mcp bundle has version 0.0.0" '.version == "0.0.0"' "$web_mcp/package.json"
 assert_jq "the mcp bundle is private" '.private == true' "$web_mcp/package.json"
 assert_jq "the mcp bundle points at its patch" '.dsh.bundle.patch == "./cordis.patch.yml"' "$web_mcp/package.json"
@@ -71,8 +71,8 @@ assert_jq "a stdio server forwards cwd" \
 assert_jq "empty headers are omitted" \
   '.[0].insert | any(.id == "mcp-local" and (.config | has("headers") | not))' "$web_patch"
 
-assert_jq "a profile depends on the mcp bundle" '.dependencies["@dsh-nix/mcp"]' "$web_manifest"
-assert_jq "a profile lists the mcp bundle" '.dsh.profile.bundles | index("@dsh-nix/mcp")' "$web_manifest"
+assert_jq "a profile depends on the mcp bundle" '.dependencies["@mkdsh-nix/mcp"]' "$web_manifest"
+assert_jq "a profile lists the mcp bundle" '.dsh.profile.bundles | index("@mkdsh-nix/mcp")' "$web_manifest"
 
 assert_jq "a profile override replaces a global server" \
   '.[0].insert | any(.id == "mcp-exa" and .config.transport == "stdio" and .config.command == "exa-server")' \
@@ -91,6 +91,6 @@ assert_jq "a profile keeps a global server it does not override" \
 assert_jq "an explicit expandTemplates false wins over detection" \
   '.[0].insert | any(.id == "mcp-extra" and .config.expandTemplates == false)' "$override_patch"
 
-assert_absent "an empty server set installs no mcp bundle" "$empty_profile/node_modules/@dsh-nix/mcp"
-assert_jq "an empty server set adds no mcp dependency" '.dependencies["@dsh-nix/mcp"] == null' "$empty_manifest"
-assert_jq "an empty server set lists no mcp bundle" '.dsh.profile.bundles | index("@dsh-nix/mcp") == null' "$empty_manifest"
+assert_absent "an empty server set installs no mcp bundle" "$empty_profile/node_modules/@mkdsh-nix/mcp"
+assert_jq "an empty server set adds no mcp dependency" '.dependencies["@mkdsh-nix/mcp"] == null' "$empty_manifest"
+assert_jq "an empty server set lists no mcp bundle" '.dsh.profile.bundles | index("@mkdsh-nix/mcp") == null' "$empty_manifest"

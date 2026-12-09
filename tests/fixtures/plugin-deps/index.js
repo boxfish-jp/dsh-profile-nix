@@ -1,3 +1,3 @@
-import { marker } from "@dsh-nix-fixture/inner";
+import { marker } from "@mkdsh-nix-fixture/inner";
 
 export const apply = () => marker;

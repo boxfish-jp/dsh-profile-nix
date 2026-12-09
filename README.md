@@ -1,4 +1,4 @@
-# dsh-profile-nix
+# mkdsh-nix
 
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) の
 プロファイルを Nix で組み立てる flake です。dsh 本体はこの flake ではビルドしません。
@@ -23,8 +23,8 @@ flake の input に追加します。
 
 ```nix
 {
-  inputs.dsh-profile-nix.url = "github:boxfish-jp/dsh-profile-nix";
-  inputs.dsh-profile-nix.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.mkdsh-nix.url = "github:boxfish-jp/mkdsh-nix";
+  inputs.mkdsh-nix.inputs.nixpkgs.follows = "nixpkgs";
 }
 ```
 
@@ -36,7 +36,7 @@ let
 in
 {
   environment.systemPackages = [
-    (inputs.dsh-profile-nix.lib.mkDsh {
+    (inputs.mkdsh-nix.lib.mkDsh {
       inherit pkgs dsh;
       webPort = 3000;
       skills = [ ./skills ];
@@ -97,7 +97,7 @@ profiles = {
 `mcpServers` はグローバルの宣言に重ねられます（マージ規則は [MCP サーバー](#mcp-サーバー) を参照）。
 
 既存の同名プロファイルが `$DSH_HOME/profiles` にある場合、初回に
-`$DSH_HOME/profiles/<name>.dsh-nix-backup-<pid>` へ退避されます。
+`$DSH_HOME/profiles/<name>.mkdsh-nix-backup-<pid>` へ退避されます。
 
 ## web のポート
 
@@ -124,7 +124,7 @@ dsh web --dump-config   # port は付けない
 [nix-node-build](https://github.com/boxfish-jp/nix-node-build) がおすすめです。
 
 ```nix
-(inputs.dsh-profile-nix.lib.mkDsh {
+(inputs.mkdsh-nix.lib.mkDsh {
   inherit pkgs dsh;
   plugins = [
     inputs.nix-node-build.lib.mkNodeApp {
@@ -140,11 +140,11 @@ dsh web --dump-config   # port は付けない
 
 ## スキル
 
-`skills` を渡すと、Nix が `@dsh-nix/skills` という小さな bundle を作り、
+`skills` を渡すと、Nix が `@mkdsh-nix/skills` という小さな bundle を作り、
 各プロファイルにインストールされます。
 
 ```nix
-(inputs.dsh-profile-nix.lib.mkDsh {
+(inputs.mkdsh-nix.lib.mkDsh {
   inherit pkgs dsh;
   skills = [ ./skills ];
 })
@@ -155,11 +155,11 @@ dsh web --dump-config   # port は付けない
 
 ## MCP サーバー
 
-`mcpServers` に MCP サーバーを宣言すると、Nix が `@dsh-nix/mcp` という bundle を作り、
+`mcpServers` に MCP サーバーを宣言すると、Nix が `@mkdsh-nix/mcp` という bundle を作り、
 サーバーがあるプロファイルにだけインストールします。
 
 ```nix
-(inputs.dsh-profile-nix.lib.mkDsh {
+(inputs.mkdsh-nix.lib.mkDsh {
   inherit pkgs dsh;
   mcpServers = {
     exa = {
@@ -198,14 +198,14 @@ profiles.sandbox = {
 `agentsMd` を渡すと、起動時に `$DSH_HOME/AGENTS.md` を管理 symlink にします。
 
 ```nix
-(inputs.dsh-profile-nix.lib.mkDsh {
+(inputs.mkdsh-nix.lib.mkDsh {
   inherit pkgs dsh;
   agentsMd = ./AGENTS.md;
 })
 ```
 
 - path / string / derivation を受け取ります。string はファイルの中身ではなく絶対パスです（`~` は展開されません）。
-- `$DSH_HOME/AGENTS.md` が無ければ管理 symlink を作ります（管理状態は `$DSH_HOME/.dsh-nix-agents-stamp` に記録されます）。
+- `$DSH_HOME/AGENTS.md` が無ければ管理 symlink を作ります（管理状態は `$DSH_HOME/.mkdsh-nix-agents-stamp` に記録されます）。
 - 既に管理されている場合は、内容が変わったときだけ貼り替えます。
 - 管理外の `AGENTS.md` がある場合はエラーで起動を止めます。管理後に手で置き換えた場合も、管理対象の symlink でなければエラーになります。退避・削除するか `agentsMd = null` にしてから再実行してください。
 - `agentsMd` を外しても既存の symlink と stamp は残ります。不要なら手動で削除してください。

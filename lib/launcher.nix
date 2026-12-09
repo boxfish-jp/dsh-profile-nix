@@ -49,7 +49,7 @@ pkgs.writeShellApplication {
     install_agents() {
       local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
       local target="$home/AGENTS.md"
-      local stamp="$home/.dsh-nix-agents-stamp"
+      local stamp="$home/.mkdsh-nix-agents-stamp"
       local managed
 
       [ -n "$agents_md" ] || return 0
@@ -73,12 +73,12 @@ pkgs.writeShellApplication {
             return 0
           fi
         elif [ -e "$target" ] || [ -L "$target" ]; then
-          printf 'dsh: %s is not the AGENTS.md managed by dsh-profile-nix\n' "$target" >&2
+          printf 'dsh: %s is not the AGENTS.md managed by mkdsh-nix\n' "$target" >&2
           printf 'dsh: move or remove it and %s, then retry\n' "$stamp" >&2
           return 1
         fi
       elif [ -e "$target" ] || [ -L "$target" ]; then
-        printf 'dsh: %s already exists and is not managed by dsh-profile-nix\n' "$target" >&2
+        printf 'dsh: %s already exists and is not managed by mkdsh-nix\n' "$target" >&2
         printf 'dsh: move or remove it, or set agentsMd = null, then retry\n' >&2
         return 1
       fi
@@ -115,7 +115,7 @@ pkgs.writeShellApplication {
       local store=$2
       local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
       local target="$home/profiles/$name"
-      local stamp="$target/.dsh-nix-stamp"
+      local stamp="$target/.mkdsh-nix-stamp"
       local saved_patch=""
       local saved_compat=""
       local backup=""
@@ -127,7 +127,7 @@ pkgs.writeShellApplication {
       mkdir -p "$home/profiles" || return 1
 
       if [ -e "$target" ] && [ ! -f "$stamp" ]; then
-        backup="$target.dsh-nix-backup-$$"
+        backup="$target.mkdsh-nix-backup-$$"
         mv "$target" "$backup" || return 1
         if [ -f "$backup/cordis.patch.yml" ]; then
           saved_patch="$backup/cordis.patch.yml"
