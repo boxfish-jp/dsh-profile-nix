@@ -199,7 +199,7 @@ cp "$takeover_compat" "$DSH_HOME/profiles/web/compatibility.json"
 "$launcher" web >/dev/null
 assert_same "a takeover keeps cordis.patch.yml" "$takeover_patch" "$DSH_HOME/profiles/web/cordis.patch.yml"
 assert_same "a takeover keeps compatibility.json" "$takeover_compat" "$DSH_HOME/profiles/web/compatibility.json"
-backups=("$DSH_HOME/profiles"/web.dsh-nix-backup-*)
+backups=("$DSH_HOME/profiles"/web.mkdsh-nix-backup-*)
 if [[ ${#backups[@]} -ne 1 ]]; then
   printf 'a takeover creates one backup: expected 1, got %s\n' "${#backups[@]}" >&2
   exit 1
@@ -210,7 +210,7 @@ assert_same "a takeover backup keeps compatibility.json" "$takeover_compat" "${b
 export DSH_HOME="$root/upgrade"
 rm -rf "$DSH_HOME"
 "$upgrade_launcher_a" web >/dev/null
-assert_text "launcher A stamps its store" "$upgrade_store_a" "$DSH_HOME/profiles/web/.dsh-nix-stamp"
+assert_text "launcher A stamps its store" "$upgrade_store_a" "$DSH_HOME/profiles/web/.mkdsh-nix-stamp"
 assert_link_target "launcher A links node_modules to its store" "$DSH_HOME/profiles/web/node_modules" "$upgrade_store_a/node_modules"
 
 upgrade_patch="$root/upgrade-patch.yml"
@@ -220,9 +220,9 @@ printf '%s\n' 'stale generated config' > "$DSH_HOME/profiles/web/cordis.yml"
 "$upgrade_launcher_b" web >/dev/null
 assert_same "an upgrade keeps the user cordis.patch.yml" "$upgrade_patch" "$DSH_HOME/profiles/web/cordis.patch.yml"
 assert_absent "an upgrade removes a stale generated cordis.yml" "$DSH_HOME/profiles/web/cordis.yml"
-assert_text "an upgrade rewrites the stamp to the new store" "$upgrade_store_b" "$DSH_HOME/profiles/web/.dsh-nix-stamp"
+assert_text "an upgrade rewrites the stamp to the new store" "$upgrade_store_b" "$DSH_HOME/profiles/web/.mkdsh-nix-stamp"
 assert_link_target "an upgrade links node_modules to the new store" "$DSH_HOME/profiles/web/node_modules" "$upgrade_store_b/node_modules"
-backups=("$DSH_HOME/profiles"/web.dsh-nix-backup-*)
+backups=("$DSH_HOME/profiles"/web.mkdsh-nix-backup-*)
 if [[ ${#backups[@]} -ne 0 ]]; then
   printf 'an upgrade does not create a backup: expected 0, got %s\n' "${#backups[@]}" >&2
   exit 1

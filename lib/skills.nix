@@ -101,11 +101,11 @@ let
     if !hasSkills then
       null
     else
-      pkgs.runCommand "dsh-nix-skills" { } ''
+      pkgs.runCommand "mkdsh-nix-skills" { } ''
         mkdir -p "$out"
         cat > "$out/package.json" <<'EOF'
         {
-          "name": "@dsh-nix/skills",
+          "name": "@mkdsh-nix/skills",
           "version": "0.0.0",
           "private": true,
           "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
@@ -116,7 +116,7 @@ let
             - id: skill-nix
               name: '@deepseek-ai/dsh-skill-filesystem'
               config:
-                providerName: dsh-nix
+                providerName: mkdsh-nix
                 includeDefaultRoots: false
                 watch: false
                 customSkillDirs:

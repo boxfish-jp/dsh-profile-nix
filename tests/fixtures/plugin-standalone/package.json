@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-nix-fixture/standalone",
+  "name": "@mkdsh-nix-fixture/standalone",
   "version": "0.0.0",
   "private": true,
   "type": "module",

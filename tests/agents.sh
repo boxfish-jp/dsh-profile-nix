@@ -37,7 +37,7 @@ export DSH_HOME="$root/managed"
 "$launcher_a" web >/dev/null
 assert_link "a managed AGENTS.md is a symlink" "$DSH_HOME/AGENTS.md" "$source_a"
 assert_same "a managed AGENTS.md has the source content" "$source_a" "$DSH_HOME/AGENTS.md"
-[[ $(cat "$DSH_HOME/.dsh-nix-agents-stamp") == "$source_a" ]] \
+[[ $(cat "$DSH_HOME/.mkdsh-nix-agents-stamp") == "$source_a" ]] \
   || fail "the stamp records the source"
 
 "$launcher_a" web >/dev/null
@@ -60,7 +60,7 @@ fi
 [[ $(cat "$DSH_HOME/AGENTS.md") == "mine" ]] || fail "an unmanaged AGENTS.md is left alone"
 grep -q 'already exists and is not managed' "$root/unmanaged.err" \
   || fail "the error names the unmanaged file"
-[[ ! -e $DSH_HOME/.dsh-nix-agents-stamp ]] || fail "a failed launch writes no stamp"
+[[ ! -e $DSH_HOME/.mkdsh-nix-agents-stamp ]] || fail "a failed launch writes no stamp"
 
 export DSH_HOME="$root/unmanaged-link"
 mkdir -p "$DSH_HOME"
@@ -100,4 +100,4 @@ fi
 export DSH_HOME="$root/plain"
 "$plain_launcher" web >/dev/null
 [[ ! -e $DSH_HOME/AGENTS.md ]] || fail "a launcher without agentsMd creates no AGENTS.md"
-[[ ! -e $DSH_HOME/.dsh-nix-agents-stamp ]] || fail "a launcher without agentsMd creates no stamp"
+[[ ! -e $DSH_HOME/.mkdsh-nix-agents-stamp ]] || fail "a launcher without agentsMd creates no stamp"

@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-nix-fixture/deps",
+  "name": "@mkdsh-nix-fixture/deps",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,6 +7,6 @@
     ".": "./index.js"
   },
   "dependencies": {
-    "@dsh-nix-fixture/inner": "^1.0.0"
+    "@mkdsh-nix-fixture/inner": "^1.0.0"
   }
 }

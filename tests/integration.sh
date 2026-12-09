@@ -40,12 +40,12 @@ assert_headless_dump() {
 }
 
 assert_skills_dump() {
-  grep -qx '# == @dsh-nix/skills' "$1"
+  grep -qx '# == @mkdsh-nix/skills' "$1"
   grep -q 'id: skill-nix' "$1"
 }
 
 assert_bundle_dump() {
-  grep -qx '# == @dsh-nix-fixture/bundle' "$1"
+  grep -qx '# == @mkdsh-nix-fixture/bundle' "$1"
   grep -q 'id: fixture-bundle-row' "$1"
 }
 
@@ -72,11 +72,11 @@ assert_headless_dump "$root/extra.dump"
 web_manifest="$DSH_HOME/profiles/web/package.json"
 headless_manifest="$DSH_HOME/profiles/headless/package.json"
 
-jq -e '.dependencies["@dsh-nix-fixture/standalone"]' "$web_manifest" >/dev/null
-jq -e '.dependencies["@dsh-nix-fixture/bundle"]' "$web_manifest" >/dev/null
-jq -e '.dependencies["@dsh-nix/skills"]' "$web_manifest" >/dev/null
-jq -e '.dsh.profile.bundles | index("@dsh-nix-fixture/bundle")' "$web_manifest" >/dev/null
-jq -e '.dsh.profile.bundles | index("@dsh-nix-fixture/standalone") == null' "$web_manifest" >/dev/null
+jq -e '.dependencies["@mkdsh-nix-fixture/standalone"]' "$web_manifest" >/dev/null
+jq -e '.dependencies["@mkdsh-nix-fixture/bundle"]' "$web_manifest" >/dev/null
+jq -e '.dependencies["@mkdsh-nix/skills"]' "$web_manifest" >/dev/null
+jq -e '.dsh.profile.bundles | index("@mkdsh-nix-fixture/bundle")' "$web_manifest" >/dev/null
+jq -e '.dsh.profile.bundles | index("@mkdsh-nix-fixture/standalone") == null' "$web_manifest" >/dev/null
 jq -e '.dsh.profile.bundles | index("@deepseek-ai/dsh-web-app")' "$web_manifest" >/dev/null
 jq -e '.dsh.profile.bundles | index("@deepseek-ai/dsh-headless") == null' "$web_manifest" >/dev/null
 
@@ -89,9 +89,9 @@ grep -q 'id: user-row' "$DSH_HOME/profiles/web/cordis.patch.yml"
 assert_web_dump "$root/web-upgrade.dump"
 assert_skills_dump "$root/web-upgrade.dump"
 test "$(readlink "$DSH_HOME/profiles/web/node_modules")" = "$web_store_b/profile/node_modules"
-test "$(cat "$DSH_HOME/profiles/web/.dsh-nix-stamp")" = "$web_store_b/profile"
+test "$(cat "$DSH_HOME/profiles/web/.mkdsh-nix-stamp")" = "$web_store_b/profile"
 
-backups=("$DSH_HOME/profiles"/web.dsh-nix-backup-*)
+backups=("$DSH_HOME/profiles"/web.mkdsh-nix-backup-*)
 test "${#backups[@]}" -eq 0
 
 export DSH_HOME="$root/takeover"
@@ -105,13 +105,13 @@ grep -q '0.1.0' "$DSH_HOME/profiles/web/compatibility.json"
 assert_web_dump "$root/takeover.dump"
 assert_skills_dump "$root/takeover.dump"
 
-backups=("$DSH_HOME/profiles"/web.dsh-nix-backup-*)
+backups=("$DSH_HOME/profiles"/web.mkdsh-nix-backup-*)
 test "${#backups[@]}" -eq 1
 backup="${backups[0]}"
 grep -q 'id: existing' "$backup/cordis.patch.yml"
 grep -q '0.1.0' "$backup/compatibility.json"
 
 dump_config "$launcher_a" web "$root/takeover-again.dump"
-backups=("$DSH_HOME/profiles"/web.dsh-nix-backup-*)
+backups=("$DSH_HOME/profiles"/web.mkdsh-nix-backup-*)
 test "${#backups[@]}" -eq 1
 assert_web_dump "$root/takeover-again.dump"
