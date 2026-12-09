@@ -44,6 +44,7 @@ assert_jq "an http server row uses the mcp client" \
 assert_jq "an http server row uses streamable-http" \
   '.[0].insert | any(.id == "mcp-exa" and .config.serverName == "exa" and .config.transport == "streamable-http" and .config.url == "https://mcp.exa.ai/mcp")' \
   "$web_patch"
+# shellcheck disable=SC2016
 assert_jq "an http server keeps its headers" \
   '.[0].insert | any(.id == "mcp-exa" and .config.headers["x-api-key"] == "${credential:EXA_API_KEY}")' \
   "$web_patch"
