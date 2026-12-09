@@ -19,7 +19,9 @@
         {
           pkgs,
           dsh,
-          webPort ? 8080,
+          webPort ? null,
+          mcpServers ? { },
+          agentsMd ? null,
           skills ? [ ],
           plugins ? [ ],
           profiles ? {
@@ -29,6 +31,7 @@
         }:
         let
           skillsArtifacts = import ./lib/skills.nix { inherit pkgs skills; };
+          agentsMdFile = import ./lib/agents.nix { inherit pkgs agentsMd; };
           profileArtifacts = import ./lib/profiles.nix {
             inherit
               pkgs
@@ -36,21 +39,33 @@
               pnpm
               plugins
               profiles
+              webPort
+              mcpServers
               ;
             skillsBundle = skillsArtifacts.bundle;
           };
-          package = import ./lib/launcher.nix {
+          launcher = import ./lib/launcher.nix {
             inherit
               pkgs
               dsh
-              webPort
+              agentsMdFile
               ;
             profiles = profileArtifacts;
+          };
+          webUrl = import ./lib/web_url.nix { inherit pkgs; };
+          package = pkgs.symlinkJoin {
+            name = "dsh";
+            paths = [
+              launcher
+              webUrl
+            ];
           };
         in
         package
         // {
           passthru = (package.passthru or { }) // {
+            inherit webUrl;
+            agentsMd = agentsMdFile;
             profiles = profileArtifacts;
           };
         };

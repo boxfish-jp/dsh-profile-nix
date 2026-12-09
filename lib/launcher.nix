@@ -1,10 +1,9 @@
 {
   pkgs,
   dsh,
-  webPort,
+  agentsMdFile,
   profiles,
 }:
-assert pkgs.lib.isInt webPort && webPort >= 0 && webPort <= 65535;
 let
   inherit (pkgs) lib;
 
@@ -17,15 +16,21 @@ let
     ) profiles
   );
 
-  webCases = lib.concatStringsSep "\n" (
+  portCases = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (
-      name: info: lib.optionalString info.web "${lib.escapeShellArg name}) return 0 ;;"
+      name: info:
+      lib.optionalString (info.port != null) (
+        "${lib.escapeShellArg name}) printf '%s\\n' ${toString info.port} ;;"
+      )
     ) profiles
   );
 in
-pkgs.writeShellScriptBin "dsh" ''
+pkgs.writeShellApplication {
+    name = "dsh";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
   real_dsh=${lib.escapeShellArg realDsh}
-  web_port=${toString webPort}
+  agents_md=${lib.escapeShellArg (if agentsMdFile == null then "" else toString agentsMdFile)}
 
   store_for() {
     case "$1" in
@@ -34,17 +39,59 @@ pkgs.writeShellScriptBin "dsh" ''
     esac
   }
 
-  is_web() {
+  port_for() {
     case "$1" in
-  ${webCases}
+  ${portCases}
       *) return 1 ;;
     esac
-    return 1
+  }
+
+  install_agents() {
+    local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
+    local target="$home/AGENTS.md"
+    local stamp="$home/.dsh-nix-agents-stamp"
+    local managed
+
+    [ -n "$agents_md" ] || return 0
+
+    if [ ! -f "$agents_md" ]; then
+      printf 'dsh: agentsMd is not a file: %s\n' "$agents_md" >&2
+      return 1
+    fi
+
+    if [ -e "$home" ] && [ ! -d "$home" ]; then
+      printf 'dsh: DSH_HOME is not a directory: %s\n' "$home" >&2
+      return 1
+    fi
+
+    mkdir -p "$home" || return 1
+
+    if [ -f "$stamp" ]; then
+      managed=$(cat "$stamp" 2>/dev/null || true)
+      if [ -L "$target" ] && [ "$(readlink "$target")" = "$managed" ]; then
+        if [ "$managed" = "$agents_md" ]; then
+          return 0
+        fi
+      elif [ -e "$target" ] || [ -L "$target" ]; then
+        printf 'dsh: %s is not the AGENTS.md managed by dsh-profile-nix\n' "$target" >&2
+        printf 'dsh: move or remove it and %s, then retry\n' "$stamp" >&2
+        return 1
+      fi
+    elif [ -e "$target" ] || [ -L "$target" ]; then
+      printf 'dsh: %s already exists and is not managed by dsh-profile-nix\n' "$target" >&2
+      printf 'dsh: move or remove it, or set agentsMd = null, then retry\n' >&2
+      return 1
+    fi
+
+    rm -f "$target" || return 1
+    ln -s "$agents_md" "$target" || return 1
+    printf '%s\n' "$agents_md" > "$stamp" || return 1
   }
 
   has_port() {
     local argument
     for argument in "$@"; do
+      [ "$argument" = "--" ] && return 1
       case "$argument" in
         --port | --port=*) return 0 ;;
       esac
@@ -55,6 +102,7 @@ pkgs.writeShellScriptBin "dsh" ''
   has_dump() {
     local argument
     for argument in "$@"; do
+      [ "$argument" = "--" ] && return 1
       case "$argument" in
         --dump-*) return 0 ;;
       esac
@@ -65,7 +113,7 @@ pkgs.writeShellScriptBin "dsh" ''
   materialize() {
     local name=$1
     local store=$2
-    local home="''${DSH_HOME:-$HOME/.dsh}"
+    local home="''${DSH_HOME:-''${HOME:-}/.dsh}"
     local target="$home/profiles/$name"
     local stamp="$target/.dsh-nix-stamp"
     local saved_patch=""
@@ -90,7 +138,7 @@ pkgs.writeShellScriptBin "dsh" ''
     fi
 
     mkdir -p "$target" || return 1
-    rm -f "$target/package.json" "$target/pnpm-workspace.yaml" "$target/cordis.yml"
+    rm -f "$target/package.json" "$target/pnpm-workspace.yaml" "$target/cordis.yml" || return 1
     cp "$store/package.json" "$target/package.json" || return 1
     if [ -f "$store/pnpm-workspace.yaml" ]; then
       cp "$store/pnpm-workspace.yaml" "$target/pnpm-workspace.yaml" || return 1
@@ -148,13 +196,31 @@ pkgs.writeShellScriptBin "dsh" ''
     exec "$real_dsh" "''${args[@]}"
   fi
 
+  if ! install_agents; then
+    printf 'dsh: failed to install AGENTS.md\n' >&2
+    exit 1
+  fi
+
   if ! materialize "$profile" "$store"; then
     printf 'dsh: failed to materialize profile %s\n' "$profile" >&2
     exit 1
   fi
 
-  if is_web "$profile" && ! has_dump "''${rest[@]}" && ! has_port "''${rest[@]}"; then
-    set -- "''${rest[@]}" --port "$web_port"
+  if ! has_dump "''${rest[@]}" && ! has_port "''${rest[@]}" && port=$(port_for "$profile"); then
+    injected=()
+    inserted=0
+    for argument in "''${rest[@]}"; do
+      if [ "$inserted" -eq 0 ] && [ "$argument" = "--" ]; then
+        injected+=(--port "$port" --)
+        inserted=1
+      else
+        injected+=("$argument")
+      fi
+    done
+    if [ "$inserted" -eq 0 ]; then
+      injected+=(--port "$port")
+    fi
+    set -- "''${injected[@]}"
   else
     set -- "''${rest[@]}"
   fi
@@ -165,3 +231,5 @@ pkgs.writeShellScriptBin "dsh" ''
     bare) exec "$real_dsh" "$profile" "$@" ;;
   esac
 ''
+;
+}
